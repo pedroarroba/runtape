@@ -1,6 +1,6 @@
 import type { Book } from '../lib/types'
 
-export const TONES: [string, string][] = [['#493B33', '#E8DFD2'], ['#728B9D', '#FFFFFF'], ['#A58C76', '#2B2320'], ['#A8BDCC', '#34383A'], ['#E8DFD2', '#493B33'], ['#34383A', '#D5D5D1']]
+export const TONES: [string, string][] = [['#7650B0', '#F6F0FF'], ['#F9E9A9', '#292532'], ['#292532', '#F9E9A9'], ['#D9C8F5', '#3F2965'], ['#D8B849', '#292532'], ['#B598E0', '#292532']]
 export const toneOf = (b: Book) => TONES[b.tone] ?? TONES[0]
 
 /** The reader's own image, or a typographic cover set from the title. */
@@ -11,7 +11,7 @@ export function Cover({ book, size = 'md' }: { book: Book; size?: 'sm' | 'md' | 
     <div className="cover" data-size={size} data-long={book.title.length > 32 || undefined} style={{ background: bg, color: ink }} role="img" aria-label={`Capa de ${book.title}`}>
       <b>{book.title}</b>
       <svg viewBox="0 0 100 34" fill="none" stroke="currentColor" aria-hidden="true">
-        {book.tone % 3 === 0 ? <><circle cx="17" cy="17" r="15" /><circle cx="17" cy="17" r="5" /><path d="M17 32h83" /></>
+        {book.tone % 3 === 0 ? <path d="M100 2H17a15 15 0 0 0 0 30h83M100 11H17a6 6 0 0 0 0 12h83" />
           : book.tone % 3 === 1 ? [4, 11, 18, 25, 32].map((y, i) => <path key={y} d={`M0 ${y}h${100 - i * 17}`} />)
           : [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => <path key={i} d={`M${i * 12 + 1} 34V${30 - i * 3.4}`} />)}
       </svg>

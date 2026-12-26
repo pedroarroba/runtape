@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { addDays, addMonths, fmtLitres, fmtLong, fmtMedium, fmtMin, fmtMonth, fmtMonthShort, fmtShort, monthEnd, monthStart, num, plural, range, weekStart } from '../lib/dates'
 import { entriesOn } from '../lib/entries'
-import { dayParts, dayScore, firstDay, milestones, period, personalBests, review, type Area, type Period } from '../lib/metrics'
+import { completedAt, dayParts, dayScore, firstDay, milestones, period, personalBests, review, type Area, type Period } from '../lib/metrics'
 import { useStore } from '../lib/store'
 import { Icon } from '../ui/Brand'
 import { Counter, EASE, Empty, Stat, Tabs } from '../ui/bits'
@@ -44,17 +44,17 @@ function Evolution() {
   const p100 = (n: number) => `${Math.round(n)}%`
   const chapter = (title: string, lead: ReactNode, stats: ReactNode, charts: ReactNode) => <section className="chapter"><div><h2>{title}</h2><p>{lead}</p><dl>{stats}</dl></div><div className="chapter-charts">{charts}</div></section>
   return <>
-    <Heat title="Pontuação diária, últimas 26 semanas" today={today} value={scoreOf} label={d => pct(scoreOf(d))} note="Média das metas cumpridas em cada dia" />
+    <Heat title="Pontuação diária, últimas 26 semanas" today={today} value={scoreOf} label={d => pct(scoreOf(d))} note="Média das metas em cada dia. Em amarelo, os dias completos" />
     <div className="toggle-row"><Tabs id="unit" tabs={[['week', 'Por semana'], ['month', 'Por mês']]} value={unit} onChange={setUnit} /></div>
     {chapter('Corpo', <>Nos últimos 30 dias, você treinou {plural(last30.workouts, 'vez', 'vezes')} e bateu a meta de água em {last30.waterDays} de {plural(last30.days, 'dia')}.</>,
       <><Stat label="Treinos" value={all.workouts} /><Stat label="Tempo de treino" value={all.trainingMin} format={fmtMin} /><Stat label="Água" value={all.water / 1000} format={n => `${num(n)} L`} /></>,
-      <><Bars title={`Treinos ${per}`} color="var(--choco)" whole format={n => num(n)} every={every} height={130} bars={bars(p => p.workouts)} /><Bars title={`Tempo de treino ${per}`} color="var(--choco)" format={fmtMin} every={every} height={130} bars={bars(p => p.trainingMin)} /><Bars title="Dias na meta de água" format={p100} every={every} height={130} bars={bars(p => p.days ? p.waterDays / p.days * 100 : 0)} /><Distribution counts={all.perf} /></>)}
+      <><Bars title={`Treinos ${per}`} color="var(--violet)" whole format={n => num(n)} every={every} height={130} bars={bars(p => p.workouts)} /><Bars title={`Tempo de treino ${per}`} color="var(--violet)" format={fmtMin} every={every} height={130} bars={bars(p => p.trainingMin)} /><Bars title="Dias na meta de água" format={p100} every={every} height={130} bars={bars(p => p.days ? p.waterDays / p.days * 100 : 0)} /><Distribution counts={all.perf} /></>)}
     {chapter('Mente', <>Nos últimos 30 dias, você leu {plural(last30.pages, 'página')} e estudou por {fmtMin(last30.studyMin)}.</>,
       <><Stat label="Livros concluídos" value={all.books} /><Stat label="Páginas lidas" value={all.pages} format={n => num(Math.round(n))} /><Stat label="Tempo de estudo" value={all.studyMin} format={fmtMin} /></>,
-      <><Bars title={`Páginas ${per}`} color="var(--brown)" format={n => num(n)} every={every} height={130} bars={bars(p => p.pages)} /><Bars title={`Tempo de estudo ${per}`} format={fmtMin} every={every} height={130} bars={bars(p => p.studyMin)} /><Ranks title="Assuntos mais estudados" rows={all.subjects} format={fmtMin} limit={5} /><Bars title={`Livros concluídos ${per}`} color="var(--brown)" whole format={n => num(n)} every={every} height={130} bars={bars(p => p.books)} /></>)}
+      <><Bars title={`Páginas ${per}`} color="var(--violet)" format={n => num(n)} every={every} height={130} bars={bars(p => p.pages)} /><Bars title={`Tempo de estudo ${per}`} format={fmtMin} every={every} height={130} bars={bars(p => p.studyMin)} /><Ranks title="Assuntos mais estudados" rows={all.subjects} format={fmtMin} limit={5} /><Bars title={`Livros concluídos ${per}`} color="var(--violet)" whole format={n => num(n)} every={every} height={130} bars={bars(p => p.books)} /></>)}
     {chapter('Constância', <>Você fez registros em {last30.tracked} {last30.days === 1 ? 'de 1 dia' : `dos últimos ${last30.days} dias`}.</>,
-      <><Stat label="Pontuação diária, 30 dias" value={(last30.score ?? 0) * 100} format={p100} /><Stat label="Hábitos cumpridos, 30 dias" value={(last30.habits ?? 0) * 100} format={n => last30.habits === null ? '–' : p100(n)} /><Stat label="Dias com registros" value={all.tracked} /></>,
-      <><Bars title={`Pontuação diária ${per}`} color="var(--brown)" format={p100} every={every} height={130} bars={bars(p => (p.score ?? 0) * 100)} /><Bars title={`Hábitos cumpridos ${per}`} format={p100} every={every} height={130} bars={bars(p => p.to < p.from ? 0 : (p.habits ?? 0) * 100)} /></>)}
+      <><Stat label="Pontuação diária, 30 dias" value={(last30.score ?? 0) * 100} format={p100} /><Stat label="Hábitos cumpridos, 30 dias" value={(last30.habits ?? 0) * 100} format={n => last30.habits === null ? '–' : p100(n)} /><Stat label="Dias com registros" value={all.tracked} /><Stat label="Dias com todas as metas" value={all.complete} /></>,
+      <><Bars title={`Pontuação diária ${per}`} color="var(--violet)" format={p100} every={every} height={130} bars={bars(p => (p.score ?? 0) * 100)} /><Bars title={`Hábitos cumpridos ${per}`} format={p100} every={every} height={130} bars={bars(p => p.to < p.from ? 0 : (p.habits ?? 0) * 100)} /></>)}
   </>
 }
 
@@ -67,6 +67,7 @@ function DayView() {
   const { data, today } = useStore()
   const [day, setDay] = useState(today)
   const parts = dayParts(data, day), score = dayScore(data, day), prev = dayScore(data, addDays(day, -1)), list = entriesOn(data, day)
+  const doneAt = completedAt(data, day)
   const fmt = (k: string, n: number) => k === 'water' ? fmtLitres(n) : k === 'reading' ? plural(n, 'página') : k === 'habits' ? num(n) : fmtMin(n)
   const met = parts.filter(p => p.ratio >= 1), sorted = [...parts].sort((a, b) => a.ratio - b.ratio)
   const summary = !list.length ? 'Nada foi registrado neste dia.' : [
@@ -77,6 +78,7 @@ function DayView() {
     <Pager label={day === today ? 'Hoje' : fmtLong(day)} prev={() => setDay(addDays(day, -1))} next={() => setDay(addDays(day, 1))} canNext={day < today} />
     <div className="report"><p className="report-score"><Counter value={(score ?? 0) * 100} /><small>%</small></p><p className="report-lead">{summary}</p></div>
     <Areas list={parts.map(p => ({ key: p.key, label: AREA_TEXT[p.key], ratio: p.ratio, prev: null, detail: `${fmt(p.key, p.done)} de ${fmt(p.key, p.goal)}` }))} />
+    {doneAt && <p className="day-won"><Icon name="check" size={18} />Todas as metas do dia foram concluídas às {doneAt}.</p>}
     {list.length > 0 && <ol className="record flat">{list.map(e => <li key={e.id}><div><time className="mono">{e.at}</time><span><b>{e.text}</b>{e.detail && <small>{e.detail}</small>}</span></div></li>)}</ol>}
   </>
 }
@@ -104,7 +106,7 @@ function ReviewView({ kind }: { kind: 'week' | 'month' }) {
         <p className="report-score"><Counter value={(r.cur.score ?? 0) * 100} /><small>%</small></p>
         <p className="report-lead">{r.cur.score === null ? 'Nenhuma meta se aplicava.' : `Pontuação média ${r.cur.days === 1 ? 'de 1 dia' : `de ${r.cur.days} dias`}.`} {r.prev.score !== null && r.cur.score !== null && (() => { const d = Math.round((r.cur.score! - r.prev.score!) * 100); return d === 0 ? `Igual ${current ? 'aos mesmos dias ' + ofPrev : toPrev}.` : `${plural(Math.abs(d), 'ponto')} ${d > 0 ? 'acima' : 'abaixo'} ${current ? 'dos mesmos dias ' : ''}${ofPrev}.` })()}</p>
       </div>
-      {kind === 'month' && <Bars title="Pontuação diária" color="var(--brown)" format={n => `${Math.round(n)}%`} every={5} bars={range(r.cur.from, r.cur.to).map(d => ({ key: d, label: String(Number(d.slice(8))), title: fmtMedium(d), value: (d < firstDay(data)! ? 0 : dayScore(data, d) ?? 0) * 100 }))} />}
+      {kind === 'month' && <Bars title="Pontuação diária" color="var(--violet)" format={n => `${Math.round(n)}%`} every={5} bars={range(r.cur.from, r.cur.to).map(d => ({ key: d, label: String(Number(d.slice(8))), title: fmtMedium(d), value: (d < firstDay(data)! ? 0 : dayScore(data, d) ?? 0) * 100 }))} />}
       <div className="verdicts">
         {col('O que deu certo', r.text.good, 'Nenhuma área chegou a 80% da meta.')}
         {col('O que ficou de lado', r.text.neglected, 'Nenhuma área ficou abaixo de 40% da meta.')}
@@ -116,7 +118,7 @@ function ReviewView({ kind }: { kind: 'week' | 'month' }) {
       <ul className="changes">{r.text.changes.map(c => { const d = c.delta === null ? null : Math.round(c.delta * 10) / 10; return <li key={c.label}><span>{c.label}</span><b className="mono">{c.now}</b><span className="mono" data-dir={d === null || d === 0 ? 0 : d > 0 ? 1 : -1}>{d === null ? 'sem dados anteriores' : d === 0 ? 'sem mudança' : `${d > 0 ? '+' : '−'}${c.unit === 'min' ? fmtMin(Math.abs(d)) : `${num(Math.abs(d), 1)}${c.unit && ' ' + c.unit}`}`}</span></li> })}</ul>
       {kind === 'month' && <div className="split even">
         <Ranks title="Assuntos estudados" rows={r.cur.subjects} format={fmtMin} />
-        <Ranks title="Grupos musculares treinados" color="var(--brown)" rows={r.cur.muscles} format={n => plural(n, 'treino')} />
+        <Ranks title="Grupos musculares treinados" color="var(--violet)" rows={r.cur.muscles} format={n => plural(n, 'treino')} />
       </div>}
       {kind === 'month' && (got.length > 0 || finished.length > 0) && <><h2 className="section">Conquistas</h2><ul className="lines">{finished.map(b => <li key={b.id}><time className="mono">{fmtShort(b.completed_on!)}</time><div><b>Livro concluído: {b.title}</b><small>{b.author}</small></div></li>)}{got.map(m => <li key={m.label}><time className="mono">{fmtShort(m.reached!)}</time><div><b>{m.label}</b></div></li>)}</ul></>}
     </>}

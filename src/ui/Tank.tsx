@@ -28,23 +28,23 @@ export function Tank({ level, tone = 'full' }: { level: number; tone?: 'full' | 
         for (let x = 0; x <= w + 8; x += 8) g.lineTo(x, y0 + dy + surface(x, k, a))
         g.lineTo(w, h); g.closePath(); g.fillStyle = fill; g.fill()
       }
-      layer(0.8, amp * 1.15, -5, 'rgba(168,189,204,.45)')
-      layer(1, amp, 3, '#A8BDCC')
+      layer(0.8, amp * 1.15, -5, 'rgba(181,152,224,.38)')
+      layer(1, amp, 3, '#CDB6EF')
       g.save(); g.clip()
       // Light falling through the surface.
-      g.fillStyle = 'rgba(244,241,235,.13)'
+      g.fillStyle = 'rgba(255,255,255,.16)'
       for (let i = 0; i < 4; i++) {
         const x = w * (0.12 + i * 0.27) + Math.sin(t * 0.35 + i * 2) * 26, s = 16 + i * 9
         g.beginPath(); g.moveTo(x, y0); g.lineTo(x + s, y0); g.lineTo(x + s * 2.6 + 50, h); g.lineTo(x + 50, h); g.fill()
       }
       if (ring.current >= 0) for (let i = 0; i < 3; i++) {
         const q = ring.current - i * 0.16
-        if (q > 0 && q < 1) { g.beginPath(); g.ellipse(w / 2, y0 + 14, q * w * 0.6, q * 38, 0, 0, 7); g.strokeStyle = `rgba(244,241,235,${(1 - q) * 0.9})`; g.lineWidth = 2; g.stroke() }
+        if (q > 0 && q < 1) { g.beginPath(); g.ellipse(w / 2, y0 + 14, q * w * 0.6, q * 38, 0, 0, 7); g.strokeStyle = `rgba(255,255,255,${(1 - q) * 0.9})`; g.lineWidth = 2; g.stroke() }
       }
       g.restore()
       g.beginPath()
       for (let x = 0; x <= w + 8; x += 8) g.lineTo(x, y0 + 3 + surface(x, 1, amp))
-      g.strokeStyle = 'rgba(244,241,235,.75)'; g.lineWidth = 1.5; g.stroke()
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.5; g.stroke()
     }
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt

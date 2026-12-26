@@ -3,6 +3,8 @@ import { TABLES, emptyData, type Data, type Profile, type TableName, type Tables
 
 export interface Backend {
   demo: boolean
+  /** Tells one account from another in what is kept on this device. */
+  owner: string
   load(): Promise<{ data: Data; profile: Profile }>
   upsert<T extends TableName>(table: T, rows: Tables[T][]): Promise<void>
   remove(table: TableName, ids: string[]): Promise<void>
@@ -40,7 +42,7 @@ export function supabaseBackend(sb: SupabaseClient, userId: string, fallbackName
     })
   }
   return {
-    demo: false,
+    demo: false, owner: userId,
     async load() {
       const [profile, ...tables] = await Promise.all([
         sb.from('profiles').select('name,reminders').maybeSingle(),
@@ -73,7 +75,7 @@ export async function demoBackend(): Promise<Backend> {
   const { sampleData } = await import('./demo')
   const data = sampleData()
   return {
-    demo: true,
+    demo: true, owner: 'demo',
     load: async () => ({ data, profile: { name: 'Alex', reminders: {} } }),
     upsert: async () => {}, remove: async () => {}, saveProfile: async () => {},
   }

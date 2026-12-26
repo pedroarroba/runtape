@@ -1,5 +1,5 @@
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useStore } from '../lib/store'
 import { Icon } from './Brand'
 
@@ -24,14 +24,16 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const id = useId()
   const wide = matchMedia('(min-width: 760px)').matches
   const still = useReducedMotion()
-  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
+  // The content comes in once the dialog is open, because a field can only take the focus then.
+  const [ready, setReady] = useState(false)
+  useLayoutEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); setReady(true) }, [])
   const off = still ? { opacity: 0 } : wide ? { x: '100%' } : { y: '100%' }
   return (
     <motion.dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={e => { e.preventDefault(); onClose() }}
       onPointerDown={e => { if (e.target === ref.current) onClose() }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
       <motion.div className="sheet-body" initial={off} animate={{ x: 0, y: 0, opacity: 1 }} exit={off} transition={{ duration: 0.42, ease: EASE }}>
         <header><h2 id={id}>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Fechar"><Icon name="close" /></button></header>
-        {children}
+        {ready && children}
       </motion.div>
     </motion.dialog>
   )

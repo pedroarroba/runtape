@@ -93,7 +93,7 @@ export default function Reading() {
           <Stat label="Páginas por dia" note="desde a primeira sessão" value={s.length ? pages / (diffDays(today, first) + 1) : 0} format={n => dec(n, 1)} />
           <Stat label="Dias seguidos" note={`recorde: ${run.best}`} value={run.current} />
         </dl>
-        <Bars title="Páginas por mês" format={n => num(n)} color="var(--brown)" every={1} bars={months.map(m => ({ key: m, label: fmtMonthShort(m), title: fmtMonth(m), value: sum(s.filter(x => x.day.startsWith(m.slice(0, 7))), x => x.pages) }))} />
+        <Bars title="Páginas por mês" format={n => num(n)} color="var(--violet)" every={1} bars={months.map(m => ({ key: m, label: fmtMonthShort(m), title: fmtMonth(m), value: sum(s.filter(x => x.day.startsWith(m.slice(0, 7))), x => x.pages) }))} />
       </section>
       <section>
         <h2 className="section">Sessões de leitura</h2>

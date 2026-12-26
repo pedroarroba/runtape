@@ -1,5 +1,5 @@
 import { addDays, diffDays, fmtLitres, fmtMin, fmtWeekdayLong, monthEnd, monthStart, num, plural, range, weekday, weekStart, addMonths } from './dates'
-import { DEFAULT_GOAL, type Book, type Data, type Day, type Goal, type Habit, type Performance } from './types'
+import { DEFAULT_GOAL, type Book, type Clock, type Data, type Day, type Goal, type Habit, type Performance } from './types'
 
 // Every number shown in the app is computed here from the user's records. Nothing is estimated.
 
@@ -54,6 +54,36 @@ export function dayParts(data: Data, day: Day): Part[] {
 export const dayScore = (data: Data, day: Day): number | null => {
   const p = dayParts(data, day)
   return p.length ? sum(p, x => x.ratio) / p.length : null
+}
+
+export interface DayProgress { parts: Part[]; met: number; total: number; ratio: number | null; underway: number }
+/**
+ * Goals finished out of the goals set for a day. A goal counts only when it is whole, and only when it exists:
+ * goals the person never set, goals of 0, training on rest days and habits without a daily habit stay out.
+ * `underway` also counts the part done of the goals still open.
+ */
+export function dayProgress(data: Data, day: Day): DayProgress {
+  const parts = dayParts(data, day).filter(p => p.key === 'habits' || data.daily_goals.length > 0)
+  const met = parts.filter(p => p.done >= p.goal).length, total = parts.length
+  return { parts, met, total, ratio: total ? met / total : null, underway: total ? sum(parts, p => p.ratio) / total : 0 }
+}
+export const isComplete = (data: Data, day: Day): boolean => { const p = dayProgress(data, day); return p.total > 0 && p.met === p.total }
+
+/** The time of the record that finished the last open goal of a day, or null while the day is incomplete. */
+export function completedAt(data: Data, day: Day): Clock | null {
+  if (!isComplete(data, day)) return null
+  const daily = new Set(activeHabits(data, day).filter(h => h.frequency === 'daily').map(h => h.id))
+  const on = <T extends { day: Day; at: Clock }>(a: T[], f: (x: T) => number) => a.filter(x => x.day === day).map(x => ({ at: x.at, n: f(x) })).sort((a, b) => a.at < b.at ? -1 : 1)
+  const steps = {
+    water: on(data.water_records, x => x.ml), reading: on(data.reading_sessions, x => x.pages), training: on(data.training_sessions, x => x.minutes),
+    study: on(data.study_sessions, x => x.minutes), habits: on(data.habit_completions, x => daily.has(x.habit_id) ? 1 : 0),
+  }
+  let last: Clock = '00:00'
+  for (const p of dayProgress(data, day).parts) {
+    let n = 0
+    for (const s of steps[p.key]) { n += s.n; if (n >= p.goal) { if (s.at > last) last = s.at; break } }
+  }
+  return last
 }
 
 export function trackedDays(data: Data): Set<Day> {
@@ -123,6 +153,7 @@ export interface Period {
   from: Day; to: Day; days: number
   water: number; waterDays: number; pages: number; books: number; workouts: number; trainingMin: number
   studyMin: number; perf: Record<Performance, number>; habits: number | null; score: number | null; tracked: number
+  complete: number
   subjects: [string, number][]; muscles: [string, number][]; bestDay: { day: Day; score: number } | null
 }
 /** Totals for a period. `to` is capped at today, so a week in progress is judged only on days lived. */
@@ -146,6 +177,7 @@ export function period(data: Data, from: Day, end: Day, now: Day): Period {
     workouts: t.length, trainingMin: sum(t, x => x.minutes), studyMin: sum(s, x => x.minutes),
     perf: { exceptional: t.filter(x => x.performance === 'exceptional').length, on_track: t.filter(x => x.performance === 'on_track').length, below: t.filter(x => x.performance === 'below').length },
     habits: to < from ? null : habitRate(data, from, to), score: average(sc.map(x => x.score)),
+    complete: sc.filter(x => x.score !== null && isComplete(data, x.day)).length,
     tracked: [...tracked].filter(d => d >= from && d <= to).length,
     subjects: tally(s, x => [x.subject], x => x.minutes), muscles: tally(t, x => x.muscle_groups, () => 1), bestDay,
   }

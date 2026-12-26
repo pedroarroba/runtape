@@ -10,8 +10,8 @@ import { monthLabel, useEndScroll } from '../ui/charts'
 import { useForms } from '../ui/forms'
 
 const WEEKS = 53
-/** A year of one habit as punched paper tape: a hole for each day it was kept. */
-function PunchTape({ habit, days, today, onToggle }: { habit: Habit; days: Set<Day>; today: Day; onToggle: (d: Day) => void }) {
+/** A year of one habit as a field of dots, filled for each day it was kept. */
+function YearDots({ habit, days, today, onToggle }: { habit: Habit; days: Set<Day>; today: Day; onToggle: (d: Day) => void }) {
   const [hot, setHot] = useState('')
   const start = addDays(weekStart(today), -(WEEKS - 1) * 7), G = 15, top = 24, box = useEndScroll()
   const cols = Array.from({ length: WEEKS }, (_, i) => addDays(start, i * 7))
@@ -21,7 +21,7 @@ function PunchTape({ habit, days, today, onToggle }: { habit: Habit; days: Set<D
     <figure className="punch">
       <div className="heat-scroll" ref={box}>
         <svg viewBox={`0 0 ${WEEKS * G + 14} ${top + 7 * G + 8}`} role="img" aria-label={`${habit.name}: cumprido em ${plural([...days].filter(d => d >= start).length, 'dia')} nas últimas ${WEEKS} semanas`} onPointerLeave={() => setHot('')}>
-          <rect width="100%" height="100%" rx="2" className="punch-paper" />
+          <rect width="100%" height="100%" rx="14" className="punch-paper" />
           {cols.map((c, i) => <text key={c} x={9 + i * G} y="16">{monthLabel(cols, i)}</text>)}
           {all.map((d, i) => {
             const x = 7 + Math.floor(i / 7) * G + G / 2, y = top + (i % 7) * G + G / 2, on = days.has(d), off = locked(d)
@@ -61,10 +61,10 @@ export default function Habits() {
               {week.map(d => { const on = s.days.has(d); return <button key={d} aria-pressed={on} disabled={d < h.started_on} aria-label={`${fmtMedium(d)}`} data-today={d === today || undefined} onClick={() => toggle(h, d)}><span>{fmtWeekday(d)}</span><i>{on && <motion.b initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}><Icon name="check" size={16} /></motion.b>}</i></button> })}
             </div>
             <dl><div><dd className="mono"><Counter value={s.current} /></dd><dt>{s.unit === 'day' ? (s.current === 1 ? 'dia seguido' : 'dias seguidos') : (s.current === 1 ? 'semana seguida' : 'semanas seguidas')}</dt></div><div><dd className="mono">{s.best}</dd><dt>recorde</dt></div><div><dd className="mono"><Counter value={s.rate * 100} />%</dd><dt>{h.frequency === 'daily' ? '30 dias' : '5 semanas'}</dt></div><div><dd className="mono">{s.total}</dd><dt>no total</dt></div></dl>
-            <PunchTape habit={h} days={s.days} today={today} onToggle={d => toggle(h, d)} />
+            <YearDots habit={h} days={s.days} today={today} onToggle={d => toggle(h, d)} />
             <p className="habit-foot"><button className="text-btn" onClick={() => open({ form: 'done', habit: h.id })}>Marcar outro dia</button><button className="text-btn" onClick={async () => { if (await put('habits', { ...h, archived_on: addDays(today, 1) })) say(`Hábito arquivado: ${h.name}`) }}>Arquivar</button></p>
           </article>)
-      })}</div> : <Empty title="Comece com um" action="Novo hábito" onAction={() => open({ form: 'habit' })}>Cada hábito tem a sua própria fita de papel. Cada dia cumprido faz um furo nela.</Empty>}
+      })}</div> : <Empty title="Comece com um" action="Novo hábito" onAction={() => open({ form: 'habit' })}>Cada hábito tem o seu próprio ano em pontos. Cada dia cumprido preenche um deles.</Empty>}
       {archived.length > 0 && <section><h2 className="section">Arquivados</h2><ul className="lines">{archived.map(h => <li key={h.id}><div><b>{h.name}</b><small>{plural(data.habit_completions.filter(c => c.habit_id === h.id).length, 'registro')}</small></div><span className="row-actions"><button className="text-btn" onClick={() => put('habits', { ...h, archived_on: null })}>Restaurar</button><RowActions label={h.name} onDelete={() => remove(h)} /></span></li>)}</ul></section>}
     </div>
   )

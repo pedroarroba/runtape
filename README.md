@@ -27,11 +27,16 @@ O endereço e a chave publicável do Supabase estão em `src/lib/backend.ts`. Os
 - `src/lib/metrics.ts`: todos os números que o app mostra, testados em `metrics.test.ts`
 - `src/lib/store.tsx`: carregamento, gravação, desfazer e erros
 - `src/lib/demo.ts`: dados de exemplo da prévia
-- `src/ui/Deck.tsx`: os rolos de fita; `src/ui/Tank.tsx`: a água
+- `src/ui/Progress.tsx`: a barra de progresso do dia; `src/ui/Celebration.tsx`: a celebração dos 100%; `src/ui/Backdrop.tsx`: as formas de fundo; `src/ui/Tank.tsx`: a água
+- `src/lib/quotes.ts`: as citações da celebração, com a fonte de cada uma
+- `src/styles.css`: cores, tipografia e layout. A paleta está no começo do arquivo
 - `src/pages`: um arquivo por seção
 
 ## Bom saber
 
+- A barra de progresso conta metas inteiras: 3 de 4 metas concluídas são 75%. A faixa clara mostra as metas em andamento. A pontuação das Análises é a média do quanto cada meta avançou.
+- Metas que nunca foram definidas, metas iguais a 0 e treino em dia de descanso não entram na conta.
+- A celebração abre uma vez por dia em cada aparelho. A hora em que o dia foi completado é calculada a partir dos registros.
 - As metas são guardadas por data. Mudar uma meta não altera a pontuação dos dias anteriores.
 - A página atual de um livro é a página inicial somada às sessões registradas.
 - Os lembretes funcionam enquanto o app está aberto. Para avisar com o app fechado, seria preciso um serviço de push, que não está incluído.

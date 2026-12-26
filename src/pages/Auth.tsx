@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { supabase } from '../lib/backend'
 import { Field, Form } from '../ui/bits'
-import { Mark, Wordmark } from '../ui/Brand'
+import { Lanes } from '../ui/Backdrop'
+import { Wordmark } from '../ui/Brand'
 
 type Mode = 'in' | 'up' | 'forgot' | 'reset'
 const explain = (m: string) =>
@@ -36,7 +37,7 @@ export default function Auth({ demo, reset, onReset }: { demo: () => void; reset
       <section className="auth-brand">
         <Wordmark className="wordmark" />
         <h1><span>Registre seus dias.</span> <span>Construa seu progresso.</span> <span>Torne-se alguém diferente.</span></h1>
-        <Mark className="auth-mark" />
+        <Lanes className="auth-mark" />
       </section>
       <section className="auth-form">
         <AnimatePresence mode="wait" initial={false}><motion.div key={mode} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>

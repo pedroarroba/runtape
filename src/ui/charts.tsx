@@ -13,7 +13,7 @@ const nice = (max: number): number => {
 export interface Bar { key: string; label: string; title: string; value: number }
 
 /** One measure over time. Every value is on hover, on focus and in the table below. */
-export function Bars({ title, bars, format, goal, color = 'var(--dusty)', height = 180, every, whole }: {
+export function Bars({ title, bars, format, goal, color = 'var(--violet)', height = 180, every, whole }: {
   title: string; bars: Bar[]; format: (n: number) => string; goal?: number; color?: string; height?: number; every?: number; whole?: boolean
 }) {
   const [hot, setHot] = useState<number | null>(null)
@@ -43,7 +43,7 @@ export function Bars({ title, bars, format, goal, color = 'var(--dusty)', height
   )
 }
 
-export function Ranks({ title, rows, format, color = 'var(--dusty)', limit = 6 }: { title: string; rows: [string, number][]; format: (n: number) => string; color?: string; limit?: number }) {
+export function Ranks({ title, rows, format, color = 'var(--violet)', limit = 6 }: { title: string; rows: [string, number][]; format: (n: number) => string; color?: string; limit?: number }) {
   const max = Math.max(1, ...rows.map(r => r[1]))
   return (
     <figure className="chart ranks">
@@ -86,8 +86,7 @@ export function MonthGrid({ title, today, cell }: { title: string; today: Day; c
 }
 
 export const RAMP = {
-  brown: ['#E9E1D6', '#D3C1AE', '#B49A83', '#7E6552', '#493B33'],
-  blue: ['#E2E7EA', '#BCCCD7', '#92AABA', '#647F92', '#3C5363'],
+  violet: ['#EADFFA', '#D2BEF1', '#B598E0', '#9874CE', '#6B47A3'],
 }
 export const shade = (ramp: string[], r: number) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.ceil(r * ramp.length) - 1))]
 
@@ -116,10 +115,10 @@ export function Heat({ title, today, weeks = 26, value, label, note }: { title: 
         {cols.map((c, i) => <span key={c} className="mono heat-month">{monthLabel(cols, i)}</span>)}
         {[0, 1, 2, 3, 4, 5, 6].flatMap(r => cols.map(c => {
           const d = addDays(c, r), v = d > today ? null : value(d)
-          return <i key={d} data-future={d > today || undefined} style={v ? { background: shade(RAMP.brown, v) } : undefined} onPointerEnter={() => setHot(d > today ? '' : `${fmtMedium(d)}: ${label(d)}`)} />
+          return <i key={d} data-future={d > today || undefined} style={v ? { background: v >= 1 ? 'var(--gold)' : shade(RAMP.violet, v) } : undefined} onPointerEnter={() => setHot(d > today ? '' : `${fmtMedium(d)}: ${label(d)}`)} />
         }))}
       </div></div>
-      <p className="heat-key"><span>{note}</span><span className="mono">0%{RAMP.brown.map(c => <i key={c} style={{ background: c }} />)}100%</span></p>
+      <p className="heat-key"><span>{note}</span><span className="mono">0%{RAMP.violet.map(c => <i key={c} style={{ background: c }} />)}<i style={{ background: 'var(--gold)' }} />100%</span></p>
     </figure>
   )
 }

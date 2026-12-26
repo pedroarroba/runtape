@@ -38,7 +38,7 @@ export default function Study() {
           <Stat label="Dias seguidos" note={`recorde: ${run.best}`} value={run.current} />
         </dl>
         <section className="split even">
-          <MonthGrid title="Calendário de estudos" today={today} cell={d => { const m = per.get(d); if (!m) return null; const r = m / Math.max(goal * 1.5, 60); return { style: { background: shade(RAMP.blue, r), color: r > 0.6 ? '#fff' : undefined }, label: fmtMin(m) } }} />
+          <MonthGrid title="Calendário de estudos" today={today} cell={d => { const m = per.get(d); if (!m) return null; const r = m / Math.max(goal * 1.5, 60); return { style: { background: shade(RAMP.violet, r), color: r > 0.8 ? '#fff' : undefined }, label: fmtMin(m) } }} />
           <Ranks title="Assuntos mais estudados" rows={tally(s, x => [x.subject], x => x.minutes)} format={fmtMin} />
         </section>
         <Bars title="Tempo de estudo por semana" format={fmtMin} every={2} bars={wk.map(w => ({ key: w, label: fmtShort(w), title: `Semana de ${fmtMedium(w)}`, value: sum(s.filter(x => x.day >= w && x.day < addDays(w, 7)), x => x.minutes) }))} />

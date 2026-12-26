@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, diffDays, monthEnd, weekStart } from './dates'
-import { currentPage, dayParts, dayScore, habitStats, milestones, period, review, streak } from './metrics'
+import { completedAt, currentPage, dayParts, dayProgress, dayScore, habitStats, isComplete, milestones, period, review, streak } from './metrics'
 import { DEFAULT_GOAL, emptyData, type Data } from './types'
 
 const MON = '2026-03-02'
@@ -72,5 +72,32 @@ describe('milestones', () => {
     const d = make({ training_sessions: Array.from({ length: 12 }, (_, i) => workout(addDays(MON, i * 2), 40 + i)) })
     const m = milestones(d, '2026-06-01').filter(x => x.unit === 'workouts')
     expect(m.map(x => [x.target, x.reached])).toEqual([[10, addDays(MON, 18)], [25, null]])
+  })
+})
+describe('day progress', () => {
+  const goal = { id: 'g', effective_from: MON, ...DEFAULT_GOAL } // Monday: water, reading, training, study
+  const read = (pages: number, at = '20:00') => ({ id: 'r' + pages + at, book_id: 'b', day: MON, at, pages, minutes: null, notes: '' })
+  const studied = (minutes: number, at = '15:00') => ({ id: 's' + minutes, day: MON, at, subject: 'X', topic: '', minutes, method: '', notes: '', productivity: null })
+  const habit = (id: string, over = {}) => ({ id, name: id, frequency: 'daily' as const, times_per_week: 7, started_on: MON, archived_on: null, ...over })
+  const done = (habit_id: string, at = '07:00') => ({ id: habit_id + at, habit_id, day: MON, at })
+
+  it('counts whole goals only, and keeps the open part apart', () => {
+    const p = dayProgress(make({ daily_goals: [goal], water_records: [water(MON, 2500)], reading_sessions: [read(19)] }), MON)
+    expect([p.met, p.total, p.ratio]).toEqual([1, 4, 0.25]); expect(p.underway).toBeCloseTo((1 + 0.95) / 4)
+  })
+  it('does not count goals that were never set', () => {
+    expect(dayProgress(make({ water_records: [water(MON, 9000)] }), MON)).toMatchObject({ met: 0, total: 0, ratio: null })
+    expect(isComplete(make(), MON)).toBe(false)
+    expect(dayProgress(make({ habits: [habit('a')], habit_completions: [done('a')] }), MON)).toMatchObject({ met: 1, total: 1, ratio: 1 })
+  })
+  it('leaves out goals of 0, rest days, and habits that are weekly, archived or not started', () => {
+    const d = make({ daily_goals: [{ ...goal, study_minutes: 0 }], habits: [habit('w', { frequency: 'weekly' }), habit('x', { archived_on: MON }), habit('n', { started_on: '2026-03-09' })] })
+    expect(dayProgress(d, MON).parts.map(p => p.key)).toEqual(['water', 'reading', 'training'])
+    expect(dayProgress(d, '2026-03-07').parts.map(p => p.key)).toEqual(['water', 'reading'])
+  })
+  it('knows when the last goal was finished', () => {
+    const d = make({ daily_goals: [goal], water_records: [water(MON, 2500), { ...water(MON, 500), at: '23:00' }], reading_sessions: [read(10, '09:00'), read(12, '21:10')], training_sessions: [workout(MON)], study_sessions: [studied(60)] })
+    expect(isComplete(d, MON)).toBe(true); expect(completedAt(d, MON)).toBe('21:10')
+    expect(completedAt({ ...d, study_sessions: [studied(59)] }, MON)).toBeNull()
   })
 })

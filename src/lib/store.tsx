@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Backend } from './backend'
+import { wasCelebrated } from './celebration'
 import { nowClock, today as todayFn } from './dates'
+import { isComplete } from './metrics'
 import { emptyData, type Data, type Day, type Profile, type TableName, type Tables } from './types'
 
 export interface Toast { id: number; text: string; error?: boolean; undo?: () => void }
@@ -8,8 +10,11 @@ interface Store {
   data: Data; profile: Profile; today: Day; clock: string; demo: boolean
   status: 'loading' | 'ready' | 'error'; error: string
   toasts: Toast[]
-  /** Counts saved activities, so the reels know when to run. */
-  pulse: number
+  /** The day whose completion is on screen, if any. It opens by itself once a day, when a record finishes the last goal. */
+  party: Day | null
+  celebrate(): void
+  endParty(): void
+  owner: string
   put<T extends TableName>(table: T, rows: Tables[T] | Tables[T][]): Promise<boolean>
   drop<T extends TableName>(table: T, id: string, label: string): Promise<void>
   /** Deletes without offering undo. For parents whose children go with them. */
@@ -48,7 +53,7 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
   const [status, setStatus] = useState<Store['status']>('loading')
   const [error, setError] = useState('')
   const [toasts, setToasts] = useState<Toast[]>([])
-  const [pulse, setPulse] = useState(0)
+  const [party, setParty] = useState<Day | null>(null)
   const [now, setNow] = useState({ day: todayFn(), clock: nowClock() })
   const ref = useRef(data); ref.current = data
   const seq = useRef(0)
@@ -103,13 +108,14 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
   }, [load, say])
 
   const store = useMemo<Store>(() => ({
-    data, profile, today: now.day, clock: now.clock, demo: backend.demo, status, error, toasts, pulse,
+    data, profile, today: now.day, clock: now.clock, demo: backend.demo, status, error, toasts, party, owner: backend.owner,
+    celebrate: () => setParty(now.day), endParty: () => setParty(null),
     async put(table, rows) {
       const list = Array.isArray(rows) ? rows : [rows]
       if (!list.length) return true
-      const fresh = ACTIVITY.includes(table) && list.some(r => !rowsOf(ref.current, table).some(x => x.id === r.id))
+      const open = ACTIVITY.includes(table) && !isComplete(ref.current, now.day)
       const ok = await attempt(merge(ref.current, table, list as unknown as AnyRow[]), () => backend.upsert(table, list))
-      if (ok && fresh) setPulse(p => p + 1)
+      if (ok && open && isComplete(ref.current, now.day) && !wasCelebrated(backend.owner, now.day)) setParty(now.day)
       return ok
     },
     async drop(table, id, label) {
@@ -138,7 +144,7 @@ export function StoreProvider({ backend, children }: { backend: Backend; childre
       try { await backend.saveProfile(p); return true } catch (e) { setProfile(before); say((e as Error).message, { error: true }); return false }
     },
     say, dismiss, reload: () => load(),
-  }), [data, profile, now, status, error, toasts, pulse, backend, attempt, say, dismiss, load])
+  }), [data, profile, now, status, error, toasts, party, backend, attempt, say, dismiss, load])
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
 }

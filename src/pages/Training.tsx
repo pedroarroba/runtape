@@ -52,11 +52,11 @@ export default function Training() {
         </dl>
       </section>
       <section className="trio">
-        <MonthGrid title="Calendário de treinos" today={today} cell={d => { const x = t.filter(s => s.day === d); return x.length ? { mark: <Meter p={x[0].performance} />, style: { background: 'var(--beige)' }, label: x.map(s => `${s.type}, ${PERF[s.performance].toLowerCase()}`).join('; ') } : null }} />
+        <MonthGrid title="Calendário de treinos" today={today} cell={d => { const x = t.filter(s => s.day === d); return x.length ? { mark: <Meter p={x[0].performance} />, style: { background: 'var(--lavender)' }, label: x.map(s => `${s.type}, ${PERF[s.performance].toLowerCase()}`).join('; ') } : null }} />
         <Distribution counts={counts} />
-        <Ranks title="Grupos musculares mais treinados" color="var(--brown)" rows={tally(t, x => x.muscle_groups, () => 1)} format={n => plural(n, 'treino')} />
+        <Ranks title="Grupos musculares mais treinados" color="var(--violet-2)" rows={tally(t, x => x.muscle_groups, () => 1)} format={n => plural(n, 'treino')} />
       </section>
-      <Bars title="Tempo de treino por semana" color="var(--choco)" format={fmtMin} every={2} bars={wk.map(w => ({ key: w, label: fmtShort(w), title: `Semana de ${fmtMedium(w)}`, value: sum(t.filter(x => x.day >= w && x.day < addDays(w, 7)), x => x.minutes) }))} />
+      <Bars title="Tempo de treino por semana" color="var(--violet)" format={fmtMin} every={2} bars={wk.map(w => ({ key: w, label: fmtShort(w), title: `Semana de ${fmtMedium(w)}`, value: sum(t.filter(x => x.day >= w && x.day < addDays(w, 7)), x => x.minutes) }))} />
       <section>
         <h2 className="section">Histórico de treinos {t.length > 0 && <label className="inline-select"><span className="sr">Filtrar por tipo</span><select value={type} onChange={e => setType(e.target.value)}><option value="">Todos os tipos</option>{[...new Set(t.map(x => x.type))].sort().map(x => <option key={x}>{x}</option>)}</select></label>}</h2>
         {list.length ? <div className="ledger">{list.slice(0, shown).map(x => {
